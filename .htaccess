@@ -1,9 +1,0 @@
-# Block direct web access to private files (Apache / LiteSpeed shared hosting)
-Options -Indexes
-RedirectMatch 403 ^/?(.*/)?(lib|data|tools|docker)/
-<Files "config.php">
-  Require all denied
-</Files>
-<FilesMatch "(^\.|^Dockerfile$|\.(sqlite|sqlite-wal|sqlite-shm|md|yml|sh)$)">
-  Require all denied
-</FilesMatch>
