@@ -1,0 +1,3 @@
+# Never upload customer data or secrets
+.env
+data/*.sqlite*
