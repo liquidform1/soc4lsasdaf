@@ -1,5 +1,0 @@
-.env
-.git
-data/*.sqlite*
-README.md
-docker-compose.yml
