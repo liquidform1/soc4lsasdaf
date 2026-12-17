@@ -1,0 +1,111 @@
+<?php
+function db(): PDO {
+    static $pdo = null;
+    if ($pdo) return $pdo;
+    $path = cfg('db_path');
+    if (!is_dir(dirname($path))) mkdir(dirname($path), 0775, true);
+    $pdo = new PDO('sqlite:' . $path, null, null, [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+    ]);
+    $pdo->exec('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;');
+    migrate($pdo);
+    return $pdo;
+}
+
+function migrate(PDO $pdo): void {
+    $pdo->exec(<<<SQL
+    CREATE TABLE IF NOT EXISTS users (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        email TEXT UNIQUE NOT NULL,
+        name TEXT NOT NULL,
+        password TEXT NOT NULL,
+        balance REAL NOT NULL DEFAULT 0,
+        is_admin INTEGER NOT NULL DEFAULT 0, -- not used: the admin is admin_email in config.php
+        google_id TEXT,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE TABLE IF NOT EXISTS services (
+        id INTEGER PRIMARY KEY,              -- SMMTurk service id
+        name TEXT NOT NULL,
+        category TEXT NOT NULL,
+        type TEXT,
+        provider_rate REAL NOT NULL,         -- SMMTurk price per 1000
+        custom_rate REAL,                    -- your price per 1000 (NULL = use markup)
+        min INTEGER NOT NULL DEFAULT 1,
+        max INTEGER NOT NULL DEFAULT 1000000,
+        refill INTEGER NOT NULL DEFAULT 0,
+        cancel INTEGER NOT NULL DEFAULT 0,
+        description TEXT,
+        enabled INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT,                     -- when it was first synced
+        updated_at TEXT
+    );
+    CREATE TABLE IF NOT EXISTS orders (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL REFERENCES users(id),
+        service_id INTEGER NOT NULL,
+        service_name TEXT NOT NULL,
+        link TEXT NOT NULL,
+        quantity INTEGER NOT NULL,
+        charge REAL NOT NULL,
+        provider_order_id TEXT,
+        provider_charge REAL,
+        status TEXT NOT NULL DEFAULT 'Pending',
+        start_count INTEGER,
+        remains INTEGER,
+        refunded REAL NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TEXT
+    );
+    CREATE TABLE IF NOT EXISTS transactions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL REFERENCES users(id),
+        amount REAL NOT NULL,
+        type TEXT NOT NULL,                  -- deposit | order | refund | adjust
+        note TEXT,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE TABLE IF NOT EXISTS saved_services (
+        user_id INTEGER NOT NULL REFERENCES users(id),
+        service_id INTEGER NOT NULL,
+        PRIMARY KEY (user_id, service_id)
+    );
+    CREATE TABLE IF NOT EXISTS tickets (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL REFERENCES users(id),
+        topic TEXT NOT NULL,
+        subject TEXT NOT NULL,
+        order_id INTEGER,
+        status TEXT NOT NULL DEFAULT 'Open', -- Open (waiting for staff) | Answered | Closed
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE TABLE IF NOT EXISTS ticket_messages (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        ticket_id INTEGER NOT NULL REFERENCES tickets(id),
+        user_id INTEGER NOT NULL REFERENCES users(id),
+        is_staff INTEGER NOT NULL DEFAULT 0,
+        body TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS idx_tickets_user ON tickets(user_id);
+    CREATE INDEX IF NOT EXISTS idx_messages_ticket ON ticket_messages(ticket_id);
+    CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
+    CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id);
+    CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
+    SQL);
+    // Databases made before Google sign-in don't have these columns yet.
+    $cols = $pdo->query('PRAGMA table_info(users)')->fetchAll(PDO::FETCH_COLUMN, 1);
+    if (!in_array('google_id', $cols, true)) $pdo->exec('ALTER TABLE users ADD COLUMN google_id TEXT');
+    $cols = $pdo->query('PRAGMA table_info(services)')->fetchAll(PDO::FETCH_COLUMN, 1);
+    if (!in_array('created_at', $cols, true)) $pdo->exec('ALTER TABLE services ADD COLUMN created_at TEXT');
+    $pdo->exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google ON users(google_id)');
+}
+
+/** Add (or subtract) balance and log it. Call inside a transaction. */
+function ledger(int $userId, float $amount, string $type, string $note = ''): void {
+    db()->prepare('UPDATE users SET balance = balance + ? WHERE id = ?')->execute([$amount, $userId]);
+    db()->prepare('INSERT INTO transactions(user_id, amount, type, note) VALUES (?,?,?,?)')
+        ->execute([$userId, $amount, $type, $note]);
+}
