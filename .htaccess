@@ -1,0 +1,15 @@
+# Block direct web access to private files (Apache / LiteSpeed shared hosting)
+Options -Indexes
+# Lets CryptAPI check that you own the domain (value is in Admin → Settings)
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteRule ^\.well-known/cryptapi-verification\.txt$ crypto-verify.php [L]
+</IfModule>
+RedirectMatch 403 ^/?(.*/)?(lib|data|tools|docker)/
+<Files "config.php">
+  Require all denied
+</Files>
+<FilesMatch "(^\.(?!well-known$)|^Dockerfile$|\.(sqlite|sqlite-wal|sqlite-shm|md|yml|sh)$)">
+  Require all denied
+</FilesMatch>
