@@ -160,6 +160,8 @@ tr.cat th{padding-top:28px;color:var(--text);font-size:1rem;font-weight:700;whit
 .intro h1{font-size:2.25rem;line-height:1.2;margin-bottom:16px;text-wrap:balance}
 .intro>div>p{font-size:1.1rem;color:var(--muted);max-width:54ch;margin-bottom:24px}
 .intro>div>.btn{margin-right:16px}
+.banner{display:none;width:100%;max-width:338px;height:auto;margin-top:28px;border:1px solid var(--field)}
+@media (orientation:landscape) and (min-width:600px),(min-width:981px) and (hover:hover){.banner{display:block}}
 .calc{background:var(--bg);border:1px solid var(--field);padding:20px}
 .calc h2{margin:0 0 14px}
 .calc label{margin-bottom:14px}

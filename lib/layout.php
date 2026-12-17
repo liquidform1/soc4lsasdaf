@@ -2,12 +2,12 @@
 function page_header(string $title, string $active = ''): void {
     $u = current_user();
     $site = e(cfg('site_name'));
-    $css = e(base_url('assets/style.css')) . '?v=20';
+    $css = e(base_url('assets/style.css')) . '?v=21';
     $font = e(base_url('assets/fonts/pixelify-sans.woff2'));
     $sky = e(base_url('assets/sky.js')) . '?v=2';
-    $icon = e(base_url('assets/logo-mark.svg'));
-    $fav = e(base_url('assets/favicon-32.png'));
-    $touch = e(base_url('assets/apple-touch-icon.png'));
+    $icon = e(base_url('assets/logo-mark.svg')) . '?v=2';
+    $fav = e(base_url('assets/favicon-32.png')) . '?v=2';
+    $touch = e(base_url('assets/apple-touch-icon.png')) . '?v=2';
     $home = e(base_url('index.php'));
     $nav = fn($href, $label, $key, $cls = '') =>
         '<a href="' . e(base_url($href)) . '" class="' . trim($cls . ($active === $key ? ' active' : '')) . '"'

@@ -19,6 +19,7 @@ page_header('Social media services', 'home');
       <a class="btn" href="<?= e(base_url('login.php')) ?>">Sign in with Google</a>
       <a href="<?= e(base_url('services.php')) ?>">See all prices</a>
     <?php endif ?>
+    <img class="banner" src="<?= e(base_url('assets/banner.webp')) ?>" alt="" width="1120" height="630" loading="lazy">
   </div>
   <?php if ($calc): ?>
   <form class="calc" id="calc" action="<?= e(base_url('order.php')) ?>">
