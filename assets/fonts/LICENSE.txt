@@ -1,8 +1,0 @@
-Pixelify Sans (pixelify-sans.woff2, pixelify-sans-ext.woff2)
-Copyright 2021 The Pixelify Sans Project Authors (https://github.com/eifetx/Pixelify-Sans)
-
-Jersey 10 (jersey10.woff2)
-Copyright 2023 The Soft Type Project Authors (https://github.com/scfried/soft-type-jersey)
-
-Both fonts are licensed under the SIL Open Font License, Version 1.1.
-Full text: https://openfontlicense.org/open-font-license-official-text/
